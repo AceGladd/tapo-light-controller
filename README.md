@@ -1,4 +1,6 @@
-# Tapo Light Controller (L535E & L530)
+# Tapo Light Controller (L535E & L530) — Unofficial
+
+> **Bağımsız / Resmi Olmayan Proje (Unofficial):** Bu uygulama kişisel ve açık kaynaklı bir yerel ağ (LAN) otomasyon çalışmasıdır; **TP-Link** veya **Tapo** ile herhangi bir resmi bağlantısı, ortaklığı ya da sponsorluğu yoktur.
 
 TP-Link **Tapo L535E** ve **Tapo L530** akıllı ampullerini yerel ağ (LAN) üzerinden doğrudan kontrol eden, modern karanlık temalı, bağımsız masaüstü uygulaması. Sunucu kurulumu veya tarayıcı gerektirmez — tek tıkla açılır ve doğrudan çalışır.
 
@@ -46,6 +48,28 @@ tapo-light-controller/
 ├── LICENSE
 └── README.md
 ```
+
+## Güvenlik ve Yerel Veri Saklama
+
+- Uygulama **hiçbir telemetri toplamaz** ve giriş bilgilerinizi geliştiriciye ya da herhangi bir üçüncü taraf sunucuya **göndermez**; iletişim yalnızca kendi yerel ağınızdaki (LAN) cihazınızla yapılır.
+- Giriş ekranındaki *"Bilgileri bu bilgisayarda hatırla"* seçeneği isteğe bağlıdır. İşaretlendiğinde bilgiler proje klasörü yerine işletim sistemindeki kullanıcı profil klasöründe (`~/.tapo_light_controller/profile.dat`) yerel olarak maskelenmiş biçimde saklanır; **paylaşımlı bilgisayarlarda bu seçeneği kapalı bırakmanız önerilir.**
+- **Çıkış Yap** butonuna basıldığında aktif oturum ve RAM üzerindeki geçici kimlik bilgileri temizlenir.
+
+## Yasal Uyarı ve Feragatname
+
+- **Marka Bildirimi (Bağımsızlık):** Bu proje bağımsız, kişisel ve resmi olmayan (*unofficial*) bir açık kaynak çalışmasıdır. **TP-Link Corporation Limited** veya **Tapo** ile herhangi bir resmi bağlantısı, ortaklığı, onayı ya da sponsorluğu bulunmamaktadır. `TP-Link`, `Tapo`, `L535E` ve `L530` adları ilgili hak sahiplerinin tescilli ticari markaları ve ürün adlarıdır; bu depoda yalnızca donanım uyumluluğunu belirtmek amacıyla kullanılmıştır.
+- **Telif Hakkı:** Bu depo, resmi TP-Link/Tapo uygulamalarına ait herhangi bir kapalı kaynak kodu, ikili dosya, logo veya tescilli görsel içermez. Arayüz tamamen sıfırdan yazılmış olup yerel cihaz iletişimi açık kaynaklı `tapo` kütüphanesi üzerinden sağlanır.
+- **Yetkili Kullanım & Sorumluluk Reddi:** Yazılım yalnızca kişisel kullanım, eğitim ve yerel ev otomasyonu amacıyla, MIT Lisansı kapsamında **"OLDUĞU GİBİ" (AS IS)** ve hiçbir garanti verilmeksizin sunulmaktadır. Uygulamayı yalnızca mülkiyetinizde olan veya kontrol yetkiniz bulunan ağ ve cihazlarda kullanın. Yazılımın kullanımından doğabilecek doğrudan veya dolaylı sonuçlardan geliştirici sorumlu tutulamaz.
+
+## Legal Disclaimer (English)
+
+> **Unofficial Personal Project:** This software is an independent, unofficial open-source project developed for personal and educational local-network (LAN) smart-home control. It is **not affiliated with, endorsed by, sponsored by, or officially connected to TP-Link Corporation Limited or Tapo** in any way.
+>
+> **Trademarks:** All product names, trademarks, and registered trademarks (`TP-Link`, `Tapo`, `L535E`, `L530`) are the property of their respective owners and are used strictly for nominative compatibility identification.
+>
+> **Original Work:** This repository contains no proprietary source code, binaries, trademarks, or visual assets extracted from official TP-Link/Tapo applications.
+>
+> **Warranty & Liability:** Provided **"AS IS"** without warranty of any kind under the MIT License. Use this tool only with smart devices and networks you own or are explicitly authorized to manage.
 
 ## Lisans
 
