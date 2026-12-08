@@ -1,6 +1,8 @@
 current = "tr"
 
 EN = {
+    "Paneli aç": "Open panel",
+    "Çıkış": "Quit",
     "Cihaz bağlantısı": "Device connection",
     "Akış düzenleyici": "Sequence editor",
     "Işık paneli": "Light panel",

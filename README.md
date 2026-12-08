@@ -12,6 +12,8 @@ Tapo L530 ve L535E ampuller için masaüstü ışık paneli. Renk, parlaklık, b
 2. Projeyi klasöre çıkarıp **TapoController.bat** dosyasına çift tıklayın. İlk açılışta paketler `%LOCALAPPDATA%/TapoLightStudio` altında kurulur.
 3. **Cihaz bağla** ekranında model, Tapo e-postası, parola ve ampulün yerel IPv4 adresini girin. Adresi Tapo uygulamasında **Cihaz Bilgisi** ekranında bulabilirsiniz. Bilgisayar ve ampul aynı yerel ağda olmalıdır.
 
+Windows’ta uygulama bildirim alanında başlar. Saatin yanındaki ampul simgesine tıklayarak paneli açın. Simge gizliyse **∧** menüsüne bakın. Pencerenin çarpısı paneli gizler ve zamanlayıcılar çalışmaya devam eder. Tamamen kapatmak için simgeye sağ tıklayıp **Çıkış** seçin.
+
 **Ayarlar** ekranından dili değiştirebilir, Windows başlangıcını kapatabilir veya kayıtlı oturumu silebilirsiniz. Hatırlama seçeneği açıkken Windows giriş bilgilerini DPAPI ile korur ve panel sonraki açılışta yeniden bağlanır.
 
 ### Işık programları
@@ -40,6 +42,8 @@ A compact desktop controller for Tapo L530 and L535E bulbs. Build a light sequen
 1. Install Python 3.10 or later with Tcl/Tk. [Download Python](https://www.python.org/downloads/)
 2. Extract the project and double-click **TapoController.bat**. The first launch downloads dependencies into a private Python environment under `%LOCALAPPDATA%/TapoLightStudio`. Later launches reuse it.
 3. Choose **Connect device**, select the bulb model and enter your Tapo account details and the bulb’s local IPv4 address. You can find the address under **Device Info** in the Tapo app. Keep the bulb and computer on the same local network.
+
+On Windows the app starts in the notification area. Click the bulb icon next to the clock to open the panel. If hidden, look under **∧**. Closing the window hides it and keeps schedules running. Right-click the icon and choose **Quit** to exit.
 
 Select **Ayarlar → English** to switch languages. Your choice is saved. With **Remember on this computer and reconnect** selected, the app reconnects at startup. Windows protects the saved credentials with DPAPI. Turn automatic startup off or erase the saved login under **Settings**.
 

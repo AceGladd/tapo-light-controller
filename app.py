@@ -4,10 +4,8 @@ import datetime as dt
 import math
 import os
 import queue
-import sys
 import time
 import tkinter as tk
-from tkinter import messagebox
 
 import customtkinter as ctk
 from PIL import ImageTk
@@ -50,6 +48,13 @@ class TapoDesktopApp(ctk.CTk):
     def __init__(self, store=None, worker=None):
         ctk.set_appearance_mode("dark")
         super().__init__(fg_color=ROOT)
+        self.hidden = os.name == "nt"
+        self.tray = None
+        self.poll_job = None
+        self.pending_commands = 0
+        self.closing = False
+        if self.hidden:
+            self.withdraw()
         self.title("Tapo Light Studio")
         scale = self._get_window_scaling()
         sw, sh = self.winfo_screenwidth() / scale, self.winfo_screenheight() / scale
@@ -95,9 +100,46 @@ class TapoDesktopApp(ctk.CTk):
         self.after(250, self.window_style)
         self.bind("<Alt-Left>", lambda e: self.turn(-1))
         self.bind("<Alt-Right>", lambda e: self.turn(1))
-        self.protocol("WM_DELETE_WINDOW", self.close)
+        if self.hidden:
+            import pystray
+
+            self.tray = pystray.Icon(
+                "TapoLightStudio", self.icon_art, "Tapo Light Studio",
+                pystray.Menu(
+                    pystray.MenuItem(lambda _: tr("Paneli aç"), lambda: self.after(0, self.open_panel), default=True),
+                    pystray.MenuItem(lambda _: tr("Çıkış"), lambda: self.after(0, self.close)),
+                ),
+            )
+            self.tray.run_detached()
+        self.protocol("WM_DELETE_WINDOW", self.hide_panel if self.tray else self.close)
         self.after(100, self.restore)
-        self.poll_job = self.after(80, self.poll)
+        self.wake()
+
+    def wake(self, delay=0):
+        if self.poll_job is not None:
+            self.after_cancel(self.poll_job)
+        self.poll_job = self.after(delay, self.poll)
+
+    def hide_panel(self):
+        self.hidden = True
+        self.withdraw()
+        self.wake()
+
+    def open_panel(self):
+        if self.closing:
+            return
+        self.hidden = False
+        self.deiconify()
+        self.lift()
+        self.focus_force()
+        self.sync_light()
+        self.update_next()
+        self.wake()
+
+    def send_command(self, command, **data):
+        self.pending_commands += 1
+        self.worker.send(command, **data)
+        self.wake(80)
 
     def reset_light(self):
         self.power, self.level = None, 75
@@ -293,7 +335,7 @@ class TapoDesktopApp(ctk.CTk):
         self.timer_summary()
 
     def sync_light(self):
-        if self.page != PANEL:
+        if self.hidden or self.page != PANEL:
             return
         self.slider.set(self.level)
         self.percent.configure(text=f"%{self.level}")
@@ -335,7 +377,7 @@ class TapoDesktopApp(ctk.CTk):
         if self.connected:
             if command in ("on", "off") and self.brightness_job:
                 self.brightness(self.level)
-            self.worker.send(command, epoch=self.epoch, **data)
+            self.send_command(command, epoch=self.epoch, **data)
         else:
             if command in ("on", "off"):
                 self.power = command == "on"
@@ -359,7 +401,7 @@ class TapoDesktopApp(ctk.CTk):
         self.update_next()
 
     def update_next(self):
-        if self.page != PANEL:
+        if self.hidden or self.page != PANEL:
             return
         active = (
             [item for item in self.schedule.items if not item.get("paused") and item["kind"] != "manual"]
@@ -432,7 +474,7 @@ class TapoDesktopApp(ctk.CTk):
         request = player.next_command()
         if request:
             command, payload = request
-            self.worker.send(command, epoch=self.epoch, **payload)
+            self.send_command(command, epoch=self.epoch, **payload)
 
     def quick_timer(self, minutes):
         if not self.connected:
@@ -482,6 +524,8 @@ class TapoDesktopApp(ctk.CTk):
             return
         self.preferences = preferences
         language.current = code
+        if self.tray:
+            self.tray.update_menu()
         for name, widget in self.nav.items():
             widget.configure(text=tr(name))
         self.stop_button.configure(text=tr("■  Durdur"))
@@ -555,7 +599,7 @@ class TapoDesktopApp(ctk.CTk):
         self.retry_at = 0
         self.schedule = None
         self.pending = profile, remember, manual
-        self.worker.send("connect", epoch=self.epoch, profile=profile)
+        self.send_command("connect", epoch=self.epoch, profile=profile)
         self.connection_badge()
         self.status("Ampule bağlanılıyor…")
 
@@ -568,7 +612,7 @@ class TapoDesktopApp(ctk.CTk):
             return
         self.epoch += 1
         self.cancel_drag()
-        self.worker.send("disconnect", epoch=self.epoch)
+        self.send_command("disconnect", epoch=self.epoch)
         self.connected = self.connecting = self.remembered = False
         self.pending = self.profile = self.schedule = None
         self.after_connection = None
@@ -676,22 +720,49 @@ class TapoDesktopApp(ctk.CTk):
         self.update_next()
 
     def poll(self):
+        self.poll_job = None
         while True:
             try:
                 epoch, command, ok, data = self.worker.results.get_nowait()
             except queue.Empty:
                 break
+            self.pending_commands = max(0, self.pending_commands - 1)
             if epoch == self.epoch:
                 self.handle(command, ok, data)
-        if time.monotonic() - self.last_tick >= 1:
+        if self.hidden or time.monotonic() - self.last_tick >= 1:
             self.last_tick = time.monotonic()
             self.tick()
         self.advance_playback()
-        self.poll_job = self.after(80, self.poll)
+        if not self.hidden or self.pending_commands:
+            self.wake(80)
+            return
+        now = time.monotonic()
+        delays = []
+        if self.player:
+            player = self.player
+            if not player.done and player.start is not None and player.steps[player.index]["type"] == "wait":
+                delays.append(player.start + player.steps[player.index]["seconds"] - now)
+            else:
+                delays.append(max(0, player.next_frame - now))
+        if self.retry_at and self.profile and not self.connection_form:
+            delays.append(self.retry_at - now)
+        if self.connected and self.schedule:
+            wall = time.time()
+            for item in self.schedule.items:
+                if item["kind"] != "manual" and not item.get("paused"):
+                    delays.append(min(60, next_run(item, wall) - wall))
+        if delays:
+            self.wake(max(1, math.ceil(min(delays) * 1000)))
 
     def close(self):
+        if self.closing:
+            return
+        self.closing = True
         self.cancel_drag()
-        self.after_cancel(self.poll_job)
+        if self.poll_job is not None:
+            self.after_cancel(self.poll_job)
+        if self.tray:
+            self.tray.stop()
         self.worker.send("stop")
         self.destroy()
 
@@ -700,26 +771,9 @@ def main():
     store = LocalStore()
     lock = InstanceLock(store.directory)
     if not lock.acquire():
-        if "--startup" not in sys.argv:
-            if os.name == "nt":
-                import ctypes
-                from ctypes import wintypes
-
-                windows = ctypes.windll.user32
-                windows.FindWindowW.restype = wintypes.HWND
-                hwnd = windows.FindWindowW("TkTopLevel", "Tapo Light Studio")
-                if hwnd:
-                    handle = wintypes.HWND(hwnd)
-                    if windows.IsIconic(handle):
-                        windows.ShowWindow(handle, 9)
-                    windows.SetForegroundWindow(handle)
-                    return
-            messagebox.showinfo("Tapo Studio", "Panel zaten açık. Görev çubuğundan açabilirsiniz.")
         return
     try:
         app = TapoDesktopApp(store)
-        if "--startup" in sys.argv:
-            app.after(300, app.iconify)
         app.mainloop()
     finally:
         lock.file.close()
