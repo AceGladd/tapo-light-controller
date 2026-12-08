@@ -10,3 +10,8 @@ build/
 dist/
 .DS_Store
 Thumbs.db
+.tapo_light_controller/
+settings.json
+timers-*.json
+instance.lock
+.env.*

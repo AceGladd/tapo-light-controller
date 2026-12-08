@@ -1,2 +1,4 @@
-customtkinter>=5.2.0
-tapo>=0.8.0
+customtkinter>=5.2,<7
+tapo>=0.8,<1
+Pillow>=10,<13
+keyring>=24,<27; sys_platform != "win32"
