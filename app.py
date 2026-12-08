@@ -240,6 +240,7 @@ class TapoDesktopApp(ctk.CTk):
             button(head, "＋ Yeni program", self.edit_program, True, 125).pack(side="right")
             library(self)
         elif page == EDITOR:
+            button(head, "Kaydet", lambda: self.editor.save(), True, 100).pack(side="right", padx=(6, 0))
             button(head, "‹  Programlarım", lambda: self.show(TIMERS), width=110).pack(side="right")
             self.editor = ProgramEditor(self, self.edit_source, self.example)
         elif page == LOGIN:

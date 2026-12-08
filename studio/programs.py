@@ -172,10 +172,7 @@ class ProgramEditor:
         self.when.pack(fill="x", pady=5)
         self.timing()
         field(setup, "Tekrar (0 = sürekli)", self.repeats, 60).pack(anchor="w")
-        foot = row(left)
-        foot.pack(side="bottom", fill="x", padx=12, pady=(2, 12))
-        compact(foot, "Kaydet", self.save, 76, True).pack(side="left", padx=(0, 4))
-        compact(foot, "Şimdi çalıştır", self.preview, 95).pack(side="left")
+        compact(setup, "Şimdi çalıştır", self.preview, 95).pack(anchor="w", pady=(6, 0))
         inside = row(right)
         inside.pack(fill="both", expand=True, padx=12, pady=10)
         top = row(inside)
@@ -237,10 +234,6 @@ class ProgramEditor:
                 step["seconds"] = int(self.duration.get())
             if self.inspector_kind == "light":
                 step["level"] = int(self.level.get())
-                for name, hue, sat in [("Panel rengi", self.app.hue, self.app.sat), *PRESETS]:
-                    if self.color.get() == tr(name):
-                        step.update(hue=hue, sat=sat)
-                        break
             check_steps([step], 1)
             self.steps[self.selected] = step
         except (ValueError, TypeError):
@@ -257,21 +250,25 @@ class ProgramEditor:
         self.targets = []
         for i in range(page * 3, min(page * 3 + 3, len(self.steps))):
             step = self.steps[i]
-            line = ctk.CTkFrame(
-                self.stack, fg_color="#3b334b" if i == self.selected else INNER, corner_radius=8
-            )
+            selected = i == self.selected
+            line = ctk.CTkFrame(self.stack, fg_color="#393146" if selected else INNER,
+                                corner_radius=8, border_width=1, border_color=ACCENT if selected else LINE)
             line.pack(fill="x", pady=2)
             handle = label(line, "≡", 17, DIM, cursor="hand2")
             handle.pack(side="left", padx=(9, 5), pady=4)
             shade = hex_color(hue_rgb(step["hue"], step["sat"])) if step["type"] == "light" else DIM
-            dot = label(line, "●", 12, shade)
-            dot.pack(side="left")
-            caption = label(line, f"  {i + 1}.  {step_caption(step)}", 12)
-            caption.pack(side="left", fill="x", expand=True)
+            chip = ctk.CTkButton(line, text="✓" if selected else "", width=25, height=22,
+                                 corner_radius=6, fg_color=shade, hover_color=shade,
+                                 text_color="#15121c" if sum(bytes.fromhex(shade[1:])) > 330 else "#ffffff",
+                                 command=lambda n=i: self.choose(n))
+            chip.pack(side="left", padx=(0, 4))
+            caption = compact(line, f"{i+1}.  {tr(step_caption(step))}", lambda n=i: self.choose(n))
+            caption.configure(anchor="w", fg_color="transparent")
+            caption.pack(side="left", fill="x", expand=True, padx=(0, 3), pady=2)
             self.targets.append((i, line))
-            for widget in (line, handle, dot, caption):
-                widget.bind("<ButtonPress-1>", lambda e, n=i: self.press(n), add="+")
-                widget.bind("<ButtonRelease-1>", lambda e, n=i: self.drop(e.y_root, n), add="+")
+            line.bind("<Button-1>", lambda e, n=i: self.choose(n), add="+")
+            handle.bind("<ButtonPress-1>", lambda e, n=i: self.press(n), add="+")
+            handle.bind("<ButtonRelease-1>", lambda e, n=i: self.drop(e.y_root, n), add="+")
         self.inspector_kind = None
         if not self.steps:
             label(self.inspector, "Başlamak için bir adım ekleyin.", 12, DIM).pack(anchor="w")
@@ -284,22 +281,19 @@ class ProgramEditor:
         fields = row(self.inspector)
         fields.pack(fill="x")
         if kind == "light":
-            choices = ["Panel rengi", *[n for n, _, _ in PRESETS]]
-            current = next((n for n, h, s in PRESETS if (h, s) == (step["hue"], step["sat"])), "Özel renk")
-            self.color = tk.StringVar(value=tr(current))
-            colorbox = row(fields)
-            colorbox.pack(side="left", padx=(0, 5))
-            label(colorbox, "Renk", 11, DIM).pack(anchor="w", pady=(0, 2))
-            ctk.CTkOptionMenu(
-                colorbox,
-                variable=self.color,
-                values=[tr(n) for n in choices],
-                width=100,
-                height=30,
-                fg_color=INNER,
-                button_color=LINE,
-                command=lambda value: self.apply(),
-            ).pack()
+            palette = row(self.inspector)
+            palette.pack(fill="x", before=fields, pady=(2, 4))
+            for i, (name, hue, sat) in enumerate([("Panel rengi", self.app.hue, self.app.sat), *PRESETS]):
+                color = hex_color(hue_rgb(hue, sat))
+                active = (hue, sat) == (step["hue"], step["sat"])
+                swatch = ctk.CTkButton(
+                    palette, text="", fg_color=color, hover_color=color, width=16, height=15,
+                    corner_radius=5, border_width=2 if active else 0, border_color="#ffffff",
+                    command=lambda h=hue, s=sat: self.pick_color(h, s),
+                )
+                column = i % 11
+                palette.columnconfigure(column, weight=1, uniform="swatches")
+                swatch.grid(row=i // 11, column=column, sticky="ew", padx=1, pady=1)
             self.level = tk.StringVar(value=str(step["level"]))
             field(fields, "Parlaklık %", self.level, 62).pack(side="left", padx=(0, 5))
         if kind in ("wait", "light"):
@@ -308,6 +302,11 @@ class ProgramEditor:
                 side="left"
             )
             compact(fields, "Uygula", self.apply, 55).pack(side="left", anchor="s", padx=5)
+
+    def pick_color(self, hue, sat):
+        if self.flush():
+            self.steps[self.selected].update(hue=hue, sat=sat)
+            self.refresh()
 
     def apply(self):
         if self.flush():
