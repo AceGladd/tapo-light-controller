@@ -2,6 +2,7 @@ import tkinter as tk
 
 import customtkinter as ctk
 
+from .language import tr
 from .local_store import validate_profile
 from .widgets import (
     ACCENT,
@@ -53,7 +54,7 @@ class ConnectionForm:
         self.remember = tk.BooleanVar(value=True)
         ctk.CTkCheckBox(
             self.body,
-            text="Bu bilgisayarda hatırla ve otomatik bağlan",
+            text=tr("Bu bilgisayarda hatırla ve otomatik bağlan"),
             variable=self.remember,
             fg_color=ACCENT,
             checkmark_color=ROOT,
@@ -76,11 +77,11 @@ class ConnectionForm:
     def toggle(self):
         hidden = bool(self.password.cget("show"))
         self.password.configure(show="" if hidden else "•")
-        self.reveal.configure(text="Gizle" if hidden else "Göster")
+        self.reveal.configure(text=tr("Gizle" if hidden else "Göster"))
 
     def busy(self, value):
         self.submit_button.configure(
-            state="disabled" if value else "normal", text="Bağlanıyor…" if value else "Bağlan"
+            state="disabled" if value else "normal", text=tr("Bağlanıyor…" if value else "Bağlan")
         )
 
     def submit(self):
@@ -96,7 +97,7 @@ class ConnectionForm:
                 }
             )
         except ValueError:
-            self.error.configure(text="E-posta, parola ve geçerli bir yerel IPv4 adresi girin.")
+            self.error.configure(text=tr("E-posta, parola ve geçerli bir yerel IPv4 adresi girin."))
             return
         self.error.configure(text="")
         self.busy(True)

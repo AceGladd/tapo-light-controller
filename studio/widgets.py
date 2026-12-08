@@ -3,6 +3,7 @@ import tkinter as tk
 import customtkinter as ctk
 from PIL import Image, ImageTk
 
+from .language import tr
 from .studio_art import spectrum, stage
 
 ROOT = "#111018"
@@ -51,7 +52,7 @@ def card(parent):
 def label(parent, text, size=14, color=TEXT, bold=False, **kwargs):
     return ctk.CTkLabel(
         parent,
-        text=text,
+        text=tr(text),
         font=(FONT, size, "bold" if bold else "normal"),
         text_color=color,
         height=size + 6,
@@ -63,7 +64,7 @@ def label(parent, text, size=14, color=TEXT, bold=False, **kwargs):
 def button(parent, text, command, primary=False, width=100, **kwargs):
     return ctk.CTkButton(
         parent,
-        text=text,
+        text=tr(text),
         command=command,
         width=width,
         height=31,

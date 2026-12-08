@@ -5,6 +5,7 @@ import math
 import time
 from uuid import UUID, uuid4
 
+from .language import tr
 from .playback import check_steps
 
 DAYS = ("Pzt", "Sal", "Çar", "Per", "Cum", "Cmt", "Paz")
@@ -40,8 +41,8 @@ def description(timer):
     if timer["kind"] == "once":
         return dt.datetime.fromtimestamp(timer["due"]).strftime("%d.%m.%Y   ·   %H:%M")
     days = timer["days"]
-    text = "Her gün" if len(days) == 7 else ", ".join(DAYS[index] for index in days)
-    return f"{timer['clock']}   ·   {text}"
+    text = "Her gün" if len(days) == 7 else ", ".join(tr(DAYS[index]) for index in days)
+    return f"{timer['clock']}   ·   {tr(text)}"
 
 
 def countdown(minutes, action, now=None):

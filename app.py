@@ -12,8 +12,10 @@ from tkinter import messagebox
 import customtkinter as ctk
 from PIL import ImageTk
 
+from studio import language
 from studio.connection import ConnectionForm
 from studio.device import DeviceWorker
+from studio.language import tr
 from studio.local_store import InstanceLock, LocalStore, device_key, set_startup
 from studio.playback import Playback
 from studio.programs import ProgramEditor, library, pages, title
@@ -79,12 +81,18 @@ class TapoDesktopApp(ctk.CTk):
         self.editor = None
         self.edit_source = None
         self.example = False
-        self.attributes("-alpha", 0.97)
+        try:
+            self.preferences = self.store.read_json("settings.json", {})
+            if not isinstance(self.preferences, dict):
+                self.preferences = {}
+        except (ValueError, OSError):
+            self.preferences = {}
+        language.current = self.preferences.get("language", "tr")
         self.reset_light()
         self.nav = {}
         self.make_shell()
         self.show(PANEL)
-        self.after_idle(self.frameless)
+        self.after(250, self.window_style)
         self.bind("<Alt-Left>", lambda e: self.turn(-1))
         self.bind("<Alt-Right>", lambda e: self.turn(1))
         self.protocol("WM_DELETE_WINDOW", self.close)
@@ -95,7 +103,7 @@ class TapoDesktopApp(ctk.CTk):
         self.power, self.level = None, 75
         self.hue, self.sat, self.color_name = 38, 38, "Ambre"
 
-    def frameless(self):
+    def window_style(self):
         if os.name == "nt":
             import ctypes
             from ctypes import wintypes
@@ -103,25 +111,9 @@ class TapoDesktopApp(ctk.CTk):
             windows = ctypes.windll.user32
             windows.GetParent.restype = wintypes.HWND
             handle = wintypes.HWND(windows.GetParent(wintypes.HWND(self.winfo_id())))
-            style = windows.GetWindowLongW(handle, -16)
-            windows.SetWindowLongW(handle, -16, style & ~0x00C40000)
-            windows.SetWindowPos(handle, None, 0, 0, 0, 0, 0x0037)
-        else:
-            self.overrideredirect(True)
-            self.bind(
-                "<Map>", lambda e: self.after_idle(self.overrideredirect, True) if e.widget is self else None
-            )
-
-    def minimize(self):
-        if os.name != "nt":
-            self.overrideredirect(False)
-        self.iconify()
-
-    def drag_window(self, event):
-        x = self.winfo_x() + event.x_root - self.drag_origin[0]
-        y = self.winfo_y() + event.y_root - self.drag_origin[1]
-        self.geometry(f"+{x}+{y}")
-        self.drag_origin = event.x_root, event.y_root
+            for attribute, value in ((20, 1), (33, 2), (38, 2)):
+                option = ctypes.c_int(value)
+                ctypes.windll.dwmapi.DwmSetWindowAttribute(handle, attribute, ctypes.byref(option), 4)
 
     def make_shell(self):
         top = ctk.CTkFrame(self, fg_color="#24212f", corner_radius=0)
@@ -129,21 +121,12 @@ class TapoDesktopApp(ctk.CTk):
         self.brand_image = ctk.CTkImage(light_image=self.icon_art, dark_image=self.icon_art, size=(27, 27))
         brand = label(top, "  Tapo Studio", 17, bold=True, image=self.brand_image, compound="left")
         brand.pack(side="left", padx=(14, 16), pady=9)
-        for surface in (top, brand):
-            surface.bind(
-                "<ButtonPress-1>", lambda e: setattr(self, "drag_origin", (e.x_root, e.y_root)), add="+"
-            )
-            surface.bind("<B1-Motion>", self.drag_window, add="+")
         self.navbar = row(top)
         self.navbar.pack(side="left")
         for name in SECTIONS:
             b = button(self.navbar, name, lambda page=name: self.show(page), width=66)
             b.pack(side="left", padx=2)
             self.nav[name] = b
-        for symbol, action in (("×", self.close), ("−", self.minimize)):
-            b = button(top, symbol, action, width=31)
-            b.configure(fg_color="transparent", font=(FONT, 18))
-            b.pack(side="right", padx=1)
         self.badge = label(top, "", 12, bold=True, corner_radius=10, fg_color=INNER)
         self.badge.pack(side="right", padx=(4, 10))
         ctk.CTkFrame(self, height=1, fg_color="#494155", corner_radius=0).pack(fill="x")
@@ -165,10 +148,10 @@ class TapoDesktopApp(ctk.CTk):
 
     def connection_badge(self):
         caption = "Bağlı" if self.connected else "Bağlanıyor…" if self.connecting else "Çevrimdışı"
-        self.badge.configure(text=f"   ●   {caption}   ", text_color=GREEN if self.connected else DIM)
+        self.badge.configure(text=f"   ●   {tr(caption)}   ", text_color=GREEN if self.connected else DIM)
 
     def status(self, text, error=False):
-        self.footer.configure(text=text, text_color=ERROR if error else DIM)
+        self.footer.configure(text=tr(text), text_color=ERROR if error else DIM)
 
     def restore(self):
         if os.name == "nt":
@@ -315,7 +298,7 @@ class TapoDesktopApp(ctk.CTk):
         self.slider.set(self.level)
         self.percent.configure(text=f"%{self.level}")
         rgb = hue_rgb(self.hue, self.sat)
-        self.readout.configure(text=f"{self.color_name}   ·   {hex_color(rgb).upper()}")
+        self.readout.configure(text=f"{tr(self.color_name)}   ·   {hex_color(rgb).upper()}")
         self.picker.mark(self.hue, self.sat)
         for b, hue, sat in self.swatches:
             b.configure(border_width=2 if (self.hue, self.sat) == (hue, sat) else 0)
@@ -370,7 +353,7 @@ class TapoDesktopApp(ctk.CTk):
         quick.pack(side="right")
         label(quick, "Hızlı kapat", 12, DIM).pack(side="left", padx=(0, 5))
         for n in (15, 30, 60):
-            button(quick, f"{n} dk", lambda value=n: self.quick_timer(value), width=52).pack(
+            button(quick, f"{n} {tr('dk')}", lambda value=n: self.quick_timer(value), width=52).pack(
                 side="left", padx=2
             )
         self.update_next()
@@ -391,10 +374,10 @@ class TapoDesktopApp(ctk.CTk):
             seconds = max(0, math.ceil(due.timestamp() - now))
             hours, rest = divmod(seconds, 3600)
             remaining = f"{hours:02}:{rest // 60:02}:{rest % 60:02}"
-            text = f"{action}   ·   {due:%d.%m %H:%M}   ·   Kalan {remaining}"
+            text = f"{action}   ·   {due:%d.%m %H:%M}   ·   {tr('Kalan')} {remaining}"
         else:
             text = "Etkin zamanlayıcı yok."
-        self.next_label.configure(text=text)
+        self.next_label.configure(text=tr(text))
 
     def edit_program(self, item=None, example=False):
         self.edit_source, self.example = item, example
@@ -433,14 +416,14 @@ class TapoDesktopApp(ctk.CTk):
         self.cancel_drag()
         self.player = Playback(item)
         self.stop_button.pack(side="right", before=self.footer, padx=5)
-        self.status(f"{self.player.name} çalışıyor.")
+        self.status(f"{self.player.name} {tr('çalışıyor.')}")
 
     def advance_playback(self):
         player = self.player
         if not player:
             return
         if player.done:
-            self.status(f"{player.name} tamamlandı.")
+            self.status(f"{player.name} {tr('tamamlandı.')}")
             self.player = None
             self.stop_button.pack_forget()
             if self.upcoming:
@@ -489,7 +472,30 @@ class TapoDesktopApp(ctk.CTk):
             return
         self.show(TIMERS)
 
+    def choose_language(self, choice):
+        code = "en" if choice == "English" else "tr"
+        preferences = {**self.preferences, "language": code}
+        try:
+            self.store.write_json("settings.json", preferences)
+        except OSError:
+            self.status("Dil kaydedilemedi.", True)
+            return
+        self.preferences = preferences
+        language.current = code
+        for name, widget in self.nav.items():
+            widget.configure(text=tr(name))
+        self.stop_button.configure(text=tr("■  Durdur"))
+        self.connection_badge()
+        self.status("")
+        self.show(SETTINGS)
+
     def settings_page(self):
+        bar = row(self.content)
+        bar.pack(fill="x", pady=(0, 6))
+        label(bar, "Dil", 14, DIM).pack(side="left", padx=6)
+        selector = ctk.CTkSegmentedButton(bar, values=["Türkçe", "English"], command=self.choose_language)
+        selector.set("English" if language.current == "en" else "Türkçe")
+        selector.pack(side="left")
         box = card(self.content)
         box.pack(fill="x")
         inner = row(box)
@@ -514,7 +520,7 @@ class TapoDesktopApp(ctk.CTk):
             self.start_var = tk.BooleanVar(value=self.startup)
             ctk.CTkSwitch(
                 inner,
-                text="Windows açılışında başlat",
+                text=tr("Windows açılışında başlat"),
                 variable=self.start_var,
                 command=self.toggle_startup,
                 font=(FONT, 16, "bold"),
@@ -529,7 +535,8 @@ class TapoDesktopApp(ctk.CTk):
         value = self.start_var.get()
         try:
             set_startup(value)
-            self.store.write_json("settings.json", {"startup": value})
+            self.store.write_json("settings.json", {**self.preferences, "startup": value})
+            self.preferences["startup"] = value
         except OSError:
             self.start_var.set(self.startup)
             self.status("Başlangıç tercihi kaydedilemedi.", True)
@@ -582,7 +589,7 @@ class TapoDesktopApp(ctk.CTk):
                 self.status(data["message"], True)
                 if self.connection_form is not None:
                     self.connection_form.busy(False)
-                    self.connection_form.error.configure(text=data["message"])
+                    self.connection_form.error.configure(text=tr(data["message"]))
                 if not manual and not data["auth"]:
                     self.retry_at = time.monotonic() + 30
                 if self.page not in (LOGIN, EDITOR):
@@ -640,11 +647,13 @@ class TapoDesktopApp(ctk.CTk):
                 self.power = command == "on"
                 message = "Işık açıldı." if self.power else "Işık kapatıldı."
             elif command == "brightness":
-                message = f"Parlaklık %{data['value']} olarak uygulandı."
+                message = f"{tr('Parlaklık')} %{data['value']} {tr('olarak uygulandı.')}"
             else:
-                message = f"{data['name']} rengi uygulandı."
+                message = f"{tr(data['name'])} {tr('rengi uygulandı.')}"
             self.sync_light()
-            self.status(f"{self.player.name}   ·   {self.player.index + 1}. adım" if token else message)
+            self.status(
+                f"{self.player.name}   ·   {tr('Adım')} {self.player.index + 1}" if token else message
+            )
 
     def tick(self):
         now = time.time()

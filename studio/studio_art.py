@@ -45,7 +45,7 @@ def bulb_art(tint, intensity):
                 bright = 0.25 + 0.44 * edge + 0.31 * math.exp(-(((x - 85) / 53) ** 2) - ((y - 74) / 67) ** 2)
                 shell = mix((65, 65, 84), tint, intensity)
                 white = mix((123, 125, 144), (255, 254, 251), min(1, intensity * 1.5))
-                col = mix(tuple(round(v * 0.50) for v in shell), mix(shell, white, 0.82), bright)
+                col = mix(tuple(round(v * 0.50) for v in shell), mix(shell, white, 0.075), bright)
                 rim = 0.40 * math.exp(-(((abs(u) - 0.95) / 0.045) ** 2))
                 col = mix(col, (255, 242, 229), rim)
             else:
@@ -95,10 +95,10 @@ def stage(tint, level, lit, width=640):
     intensity = (0.16 + 0.84 * level / 100) if lit else 0.015
     background, halo = backdrop(width)
     scene = Image.composite(
-        Image.new("RGB", background.size, tint), background, halo.point(lambda n: round(n * intensity * 0.30))
+        Image.new("RGB", background.size, tint), background, halo.point(lambda n: round(n * intensity * 0.48))
     ).convert("RGBA")
     dark, bright = glass_layers()
-    tone = mix((58, 57, 66), tint, intensity)
+    tone = tuple(round(channel * (0.38 + 0.62 * intensity)) for channel in tint)
     channels = [
         Image.blend(dark.getchannel(ch), bright.getchannel(ch), value / 255) for ch, value in zip("RGB", tone)
     ]

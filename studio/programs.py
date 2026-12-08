@@ -7,6 +7,7 @@ from uuid import uuid4
 
 import customtkinter as ctk
 
+from .language import tr
 from .playback import check_steps
 from .studio_art import hex_color, hue_rgb
 from .timers import DAYS, countdown, description, weekly
@@ -33,16 +34,16 @@ def light(hue=38, sat=50, level=80, seconds=0):
 
 
 def title(item):
-    return item.get("name") or ("Işığı kapat" if item["action"] == "off" else "Işığı aç")
+    return item.get("name") or tr("Işığı kapat" if item["action"] == "off" else "Işığı aç")
 
 
 def step_caption(step):
     kind = step["type"]
     if kind == "light":
         name = next((n for n, h, s in PRESETS if (h, s) == (step["hue"], step["sat"])), "Özel renk")
-        return f"{name}   ·   %{step['level']}   ·   {step['seconds']} sn geçiş"
+        return f"{tr(name)}   ·   %{step['level']}   ·   {step['seconds']} {tr('sn geçiş')}"
     if kind == "wait":
-        return f"{step['seconds']} sn bekle"
+        return f"{step['seconds']} {tr('sn bekle')}"
     return "Işığı aç" if kind == "on" else "Işığı kapat"
 
 
@@ -81,7 +82,7 @@ def library(app):
     box.pack(fill="both", expand=True)
     top = row(box)
     top.pack(fill="x", padx=16, pady=(12, 7))
-    label(top, f"Programlarım   ·   {len(items)}", 17, bold=True).pack(side="left")
+    label(top, f"{tr('Programlarım')}   ·   {len(items)}", 17, bold=True).pack(side="left")
 
     def change(index):
         app.library_index = index
@@ -114,7 +115,7 @@ def library(app):
         info = row(line)
         info.pack(side="left", fill="x", expand=True, padx=12, pady=5)
         label(info, title(item), 14, bold=True).pack(anchor="w")
-        detail = description(item) + ("   ·   Duraklatıldı" if item.get("paused") else "")
+        detail = tr(description(item)) + ("   ·   " + tr("Duraklatıldı") if item.get("paused") else "")
         label(info, detail, 11, DIM).pack(anchor="w")
 
 
@@ -126,7 +127,7 @@ class ProgramEditor:
         self.steps = copy.deepcopy(data.get("steps") or ([{"type": item["action"]}] if item else [light()]))
         if example:
             self.steps = [light(42, 100, 90), {"type": "wait", "seconds": 5}, light(278, 100, 15, 20)]
-        self.name = tk.StringVar(value=title(item) if item else "Gün batımı" if example else "Yeni akış")
+        self.name = tk.StringVar(value=title(item) if item else tr("Gün batımı" if example else "Yeni akış"))
         self.repeats = tk.StringVar(value=str(data.get("repeats", 1)))
         self.mode = {"once": "Belirli saat", "weekly": "Haftalık", "manual": "Elle"}[
             data.get("kind", "manual")
@@ -157,7 +158,7 @@ class ProgramEditor:
         label(setup, "Başlangıç", 11, DIM).pack(anchor="w")
         mode = ctk.CTkOptionMenu(
             setup,
-            values=list(MODES),
+            values=[tr(m) for m in MODES],
             command=self.change_mode,
             fg_color=INNER,
             button_color=LINE,
@@ -165,7 +166,7 @@ class ProgramEditor:
             font=(FONT, 13),
             height=30,
         )
-        mode.set(self.mode)
+        mode.set(tr(self.mode))
         mode.pack(fill="x")
         self.when = row(setup)
         self.when.pack(fill="x", pady=5)
@@ -215,7 +216,7 @@ class ProgramEditor:
                     b.grid(row=0, column=i, sticky="ew", padx=1)
 
     def change_mode(self, value):
-        self.mode = value
+        self.mode = next(m for m in MODES if value in (m, tr(m)))
         self.timing()
 
     def day(self, index):
@@ -237,7 +238,7 @@ class ProgramEditor:
             if self.inspector_kind == "light":
                 step["level"] = int(self.level.get())
                 for name, hue, sat in [("Panel rengi", self.app.hue, self.app.sat), *PRESETS]:
-                    if self.color.get() == name:
+                    if self.color.get() == tr(name):
                         step.update(hue=hue, sat=sat)
                         break
             check_steps([step], 1)
@@ -277,22 +278,22 @@ class ProgramEditor:
             return
         step = self.steps[self.selected]
         kind = self.inspector_kind = step["type"]
-        label(self.inspector, f"{self.selected + 1}. adım   ·   {STEP_NAMES[kind]}", 13, ACCENT, True).pack(
-            anchor="w"
-        )
+        label(
+            self.inspector, f"{tr('Adım')} {self.selected + 1}   ·   {tr(STEP_NAMES[kind])}", 13, ACCENT, True
+        ).pack(anchor="w")
         fields = row(self.inspector)
         fields.pack(fill="x")
         if kind == "light":
             choices = ["Panel rengi", *[n for n, _, _ in PRESETS]]
             current = next((n for n, h, s in PRESETS if (h, s) == (step["hue"], step["sat"])), "Özel renk")
-            self.color = tk.StringVar(value=current)
+            self.color = tk.StringVar(value=tr(current))
             colorbox = row(fields)
             colorbox.pack(side="left", padx=(0, 5))
             label(colorbox, "Renk", 11, DIM).pack(anchor="w", pady=(0, 2))
             ctk.CTkOptionMenu(
                 colorbox,
                 variable=self.color,
-                values=choices,
+                values=[tr(n) for n in choices],
                 width=100,
                 height=30,
                 fg_color=INNER,
